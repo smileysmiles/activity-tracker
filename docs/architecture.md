@@ -40,3 +40,127 @@ Architectural decisions should be guided by
 requirements, invariants and evidence.
 
 Prefer simplicity over ceremony.
+
+## Design Decisions
+
+### DD-01 - Session Model
+
+| Decision                      | Rationale                                    |
+| ----------------------------- | -------------------------------------------- |
+| UUID                          | Unique session identity                      |
+| Activity name snapshot        | Preserve historical context if renamed       |
+| Activity type snapshot        | Preserve historical reporting classification |
+| Numeric timestamps            | Simplify duration calculation                |
+| Derived duration              | Avoid duplicating calculated state           |
+| Explicit timestamp parameters | Enable deterministic automated testing       |
+
+#### Associated Invariants
+
+- INV-02 - Session integrity
+- INV-05 - Activity identity
+- INV-06 - Accurate reporting
+
+#### Implementation
+
+- src/domain/session.js
+
+#### Verification
+
+Pending automated tests.
+
+### DD-02 - Timer Engine
+
+| Decision                             | Rationale                                       |
+| ------------------------------------ | ----------------------------------------------- |
+| Independent domain functions         | Avoid coupling business rules to Vue            |
+| Immutable state transitions          | Avoid unintended modification of existing state |
+| Primary and secondary classification | Support legitimate concurrent activities        |
+| Duplicate start protection           | Prevent multiple sessions for the same activity |
+| Explicit timestamps                  | Enable deterministic testing                    |
+
+#### Associated Invariants
+
+- INV-01 - Activity concurrency
+- INV-02 - Session integrity
+- INV-03 - Activity switching
+
+#### Implementation
+
+- src/domain/timer.js
+
+#### Verification
+
+Pending automated tests.
+
+### DD-03 - Local Persistence
+
+| Decision                | Rationale                                       |
+| ----------------------- | ----------------------------------------------- |
+| IndexedDB               | Persistent browser-based storage                |
+| Atomic state snapshot   | Prevent partially persisted transitions         |
+| Separate storage module | Keep domain logic independent of infrastructure |
+| Versioned database      | Enable future schema evolution                  |
+| Transaction completion  | Confirm persistence before reporting success    |
+
+#### Associated Invariants
+
+- INV-04 - Persistent state
+- INV-08 - Local data ownership
+
+#### Implementation
+
+- src/storage/timerStorage.js
+
+#### Verification
+
+Pending automated tests.
+
+### DD-04 - Application Controller
+
+| Decision                              | Rationale                                         |
+| ------------------------------------- | ------------------------------------------------- |
+| Separate application controller       | Decouple presentation from domain and persistence |
+| Persist before updating state         | Avoid presenting uncommitted changes              |
+| Serialise operations                  | Prevent overlapping state transitions             |
+| Recover operation queue after failure | Allow subsequent operations to proceed            |
+
+#### Associated Invariants
+
+- INV-01 - Activity concurrency
+- INV-03 - Activity switching
+- INV-04 - Persistent state
+
+#### Implementation
+
+- src/timerController.js
+
+#### Verification
+
+Pending automated tests.
+
+### DD-05 - Activity Configuration Import
+
+| Decision | Rationale |
+|---|---|
+| JSON configuration | Portable, machine-readable contract |
+| Complete validation before acceptance | Prevent partial imports |
+| Unique activity identities | Preserve unambiguous activity references |
+| Independent importer | Avoid coupling to Vue or Obsidian |
+
+#### Associated Invariants
+
+- INV-05 - Activity identity
+- INV-07 - Import integrity
+
+#### Implementation
+
+- src/importers/activityImporter.js
+
+#### Verification
+
+- Test file: src/importers/activityImporter.test.js
+- Result: 5 passed, 0 failed
+- Status: Partially verified
+
+Persistent configuration integrity remains
+to be verified.
