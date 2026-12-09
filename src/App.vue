@@ -3,8 +3,10 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { createActivity, ActivityType } from './domain/activity.js'
 import { getDuration } from './domain/session.js'
 import { createTimerController } from './timerController.js'
-import { importActivities } from './importers/activityImporter.js'
-import { loadActivities, saveActivities } from './storage/timerStorage.js'
+import { summariseSessions } from './domain/reporting.js'
+import { exportMarkdown } from './exporters/markdownExporter.js'
+import { importConfiguration as parseConfiguration } from './importers/activityImporter.js'
+import { loadActivities, loadConfiguration, saveConfiguration } from './storage/timerStorage.js'
 
 const controller = createTimerController()
 
@@ -31,10 +33,20 @@ let clock
 onMounted(async () => {
   try {
     state.value = await controller.initialise()
-    const savedActivities = await loadActivities()
-    if (savedActivities !== null) {
-      activities.value = savedActivities
+
+    const configuration = await loadConfiguration()
+
+    if (configuration) {
+      controller.setPolicy(configuration.policy)
+      activities.value = configuration.activities
+    } else {
+      const savedActivities = await loadActivities()
+
+      if (savedActivities) {
+        activities.value = savedActivities
+      }
     }
+
     ready.value = true
   } catch (err) {
     error.value = err.message
@@ -90,33 +102,61 @@ function formatDuration(milliseconds) {
 async function importConfiguration(event) {
   const file = event.target.files?.[0]
 
-  if (!file) return
+  if (!file || !ready.value || busy.value) return
 
-  if (!ready.value || busy.value) {
-    event.target.value = ''
-    return
-  }
-
-  error.value = ''
   busy.value = true
+  error.value = ''
 
   try {
     if (state.value.activeSessions.length > 0) {
       throw new Error('Stop active sessions before importing configuration')
     }
 
-    const configuration = await file.text()
-    const imported = importActivities(configuration)
+    const configuration = parseConfiguration(await file.text())
 
-    await saveActivities(imported)
+    await saveConfiguration(configuration)
 
-    activities.value = imported
+    controller.setPolicy(configuration.policy)
+    activities.value = configuration.activities
   } catch (err) {
     error.value = err.message
   } finally {
     busy.value = false
     event.target.value = ''
   }
+}
+
+function exportDailyReport() {
+  const today = new Date()
+
+  const from = new Date(today)
+  from.setHours(0, 0, 0, 0)
+
+  const to = new Date(from)
+  to.setDate(to.getDate() + 1)
+
+  const date = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0'),
+  ].join('-')
+
+  const report = summariseSessions(state.value.history, from.getTime(), to.getTime())
+
+  const markdown = exportMarkdown(report, date)
+
+  const blob = new Blob([markdown], {
+    type: 'text/markdown;charset=utf-8',
+  })
+
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+
+  link.href = url
+  link.download = `${date}.md`
+  link.click()
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 </script>
 
@@ -128,6 +168,8 @@ async function importConfiguration(event) {
       Import activity configuration:
       <input type="file" accept=".json" :disabled="!ready || busy" @change="importConfiguration" />
     </label>
+
+    <button :disabled="!ready || busy" @click="exportDailyReport">Export Daily Report</button>
 
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="!ready && !error">Loading...</p>

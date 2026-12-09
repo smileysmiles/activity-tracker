@@ -140,12 +140,12 @@ Pending automated tests.
 
 ### DD-05 - Activity Configuration Import
 
-| Decision | Rationale |
-|---|---|
-| JSON configuration | Portable, machine-readable contract |
-| Complete validation before acceptance | Prevent partial imports |
-| Unique activity identities | Preserve unambiguous activity references |
-| Independent importer | Avoid coupling to Vue or Obsidian |
+| Decision                              | Rationale                                |
+| ------------------------------------- | ---------------------------------------- |
+| JSON configuration                    | Portable, machine-readable contract      |
+| Complete validation before acceptance | Prevent partial imports                  |
+| Unique activity identities            | Preserve unambiguous activity references |
+| Independent importer                  | Avoid coupling to Vue or Obsidian        |
 
 #### Associated Invariants
 
@@ -164,3 +164,68 @@ Pending automated tests.
 
 Persistent configuration integrity remains
 to be verified.
+
+### DD-06 - Activity Reporting
+
+| Decision                      | Rationale                              |
+| ----------------------------- | -------------------------------------- |
+| Derived reporting             | Avoid duplicated authoritative state   |
+| Explicit reporting period     | Support flexible reporting intervals   |
+| Session boundary clipping     | Correctly allocate time across periods |
+| Separate activity type totals | Preserve reporting integrity           |
+| Format-independent reporting  | Support multiple export mechanisms     |
+
+#### Associated Invariants
+
+- INV-05 - Activity identity
+- INV-06 - Accurate reporting
+- INV-10 - Reporting integrity
+
+#### Implementation
+
+- src/domain/reporting.js
+
+#### Verification
+
+Pending automated tests.
+
+### DD-07 - Markdown Reporting
+
+- Markdown is a derived representation of session history.
+- Export is non-destructive.
+- Primary and secondary totals remain separate.
+- Exported durations consistently round to whole minutes.
+
+#### Verification
+
+- 6 automated exporter tests passed.
+- Manual export into Obsidian successful.
+- YAML properties recognised.
+- Activity table rendered correctly.
+- Rounding defect corrected and regression tested.
+
+### DD-08 - Minimum Session Duration
+
+- Timer domain owns session retention enforcement.
+- Minimum duration is configurable.
+- Default threshold is 60 seconds.
+- Zero disables the restriction.
+- Existing history is unaffected by policy changes.
+- Configuration and policy are persisted together.
+
+#### Associated Invariant
+
+- INV-11 - Minimum Session Duration
+
+#### Verification
+
+- Automated policy, configuration and enforcement tests passed.
+- Sessions below the default threshold discarded.
+- Sessions exceeding the threshold retained.
+- Configurable threshold verified following browser refresh.
+
+#### Outstanding Improvements
+
+- Move configuration persistence out of the presentation layer.
+- Automated persistence and controller integration tests.
+- Multi-tab concurrency protection.

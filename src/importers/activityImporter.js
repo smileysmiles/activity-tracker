@@ -1,4 +1,5 @@
 import { createActivity } from '../domain/activity.js'
+import { createTimerPolicy } from '../domain/timerPolicy.js'
 
 export function importActivities(json) {
   const data = JSON.parse(json)
@@ -22,4 +23,13 @@ export function importActivities(json) {
   }
 
   return activities
+}
+
+export function importConfiguration(json) {
+  const data = JSON.parse(json)
+
+  return {
+    activities: importActivities(json),
+    policy: createTimerPolicy(data.minimumSessionSeconds),
+  }
 }

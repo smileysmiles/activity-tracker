@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { createActivity, ActivityType } from './activity.js'
 import { createTimerState, startActivity, stopActivity } from './timer.js'
+import { createTimerPolicy } from './timerPolicy.js'
 
 const kaizen = createActivity('kaizen', 'Kaizen')
 const pirateDad = createActivity('pirate-dad', 'Pirate Dad')
@@ -73,6 +74,73 @@ describe('Timer Engine', () => {
 
     expect(state.activeSessions).toHaveLength(1)
     expect(state.activeSessions[0].activityId).toBe('kaizen')
+    expect(state.history).toHaveLength(1)
+  })
+})
+
+describe('INV-11 - Minimum Session Duration', () => {
+  const policy = createTimerPolicy(60)
+  const primary = createActivity('work', 'Work')
+  const secondary = createActivity('exercise', 'Exercise', 'secondary')
+  const other = createActivity('learning', 'Learning')
+
+  it('discards sessions below the minimum duration', () => {
+    let state = createTimerState()
+
+    state = startActivity(state, primary, 0)
+    state = stopActivity(state, primary.id, 59000, policy)
+
+    expect(state.history).toHaveLength(0)
+    expect(state.activeSessions).toHaveLength(0)
+  })
+
+  it('retains sessions at the minimum duration', () => {
+    let state = createTimerState()
+
+    state = startActivity(state, primary, 0)
+    state = stopActivity(state, primary.id, 60000, policy)
+
+    expect(state.history).toHaveLength(1)
+  })
+
+  it('discards short sessions when switching activities', () => {
+    let state = createTimerState()
+
+    state = startActivity(state, primary, 0)
+    state = startActivity(state, other, 30000, policy)
+
+    expect(state.history).toHaveLength(0)
+    expect(state.activeSessions).toHaveLength(1)
+    expect(state.activeSessions[0].activityId).toBe(other.id)
+  })
+
+  it('applies the minimum to secondary activities', () => {
+    let state = createTimerState()
+
+    state = startActivity(state, secondary, 0)
+    state = stopActivity(state, secondary.id, 10000, policy)
+
+    expect(state.history).toHaveLength(0)
+  })
+
+  it('preserves concurrent activities when discarding a session', () => {
+    let state = createTimerState()
+
+    state = startActivity(state, primary, 0)
+    state = startActivity(state, secondary, 0)
+    state = stopActivity(state, primary.id, 10000, policy)
+
+    expect(state.history).toHaveLength(0)
+    expect(state.activeSessions).toHaveLength(1)
+    expect(state.activeSessions[0].activityId).toBe(secondary.id)
+  })
+
+  it('retains short sessions when the restriction is disabled', () => {
+    let state = createTimerState()
+
+    state = startActivity(state, primary, 0)
+    state = stopActivity(state, primary.id, 1000, createTimerPolicy(0))
+
     expect(state.history).toHaveLength(1)
   })
 })

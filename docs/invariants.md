@@ -61,6 +61,18 @@ Concurrent secondary activities must be reported
 separately and must not inflate primary activity
 totals.
 
+### INV-11 - Minimum Session Duration
+
+A completed activity session must not be retained
+in session history if its duration is below the
+configured minimum session duration.
+
+- The threshold must be configurable.
+- The rule applies to primary and secondary activities.
+- The rule applies to explicit stops and activity switching.
+- Discarded sessions must not contribute to reporting.
+- Discarding a session must not affect concurrent activities.
+
 ## Assurance
 
 Every invariant should have an associated

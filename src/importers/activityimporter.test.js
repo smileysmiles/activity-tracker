@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { importActivities } from './activityImporter.js'
+import { importConfiguration } from './activityImporter.js'
 
 describe('Activity Importer', () => {
   it('imports valid activity definitions', () => {
@@ -46,5 +47,50 @@ describe('Activity Importer', () => {
     })
 
     expect(() => importActivities(json)).toThrow('Activity requires a valid identity')
+  })
+})
+
+describe('Timer Configuration Import', () => {
+  it('imports a configured minimum session duration', () => {
+    const config = importConfiguration(
+      JSON.stringify({
+        minimumSessionSeconds: 120,
+        activities: [],
+      }),
+    )
+
+    expect(config.policy.minimumSessionSeconds).toBe(120)
+  })
+
+  it('defaults to 60 seconds for existing configurations', () => {
+    const config = importConfiguration(
+      JSON.stringify({
+        activities: [],
+      }),
+    )
+
+    expect(config.policy.minimumSessionSeconds).toBe(60)
+  })
+
+  it('supports disabling the minimum duration', () => {
+    const config = importConfiguration(
+      JSON.stringify({
+        minimumSessionSeconds: 0,
+        activities: [],
+      }),
+    )
+
+    expect(config.policy.minimumSessionSeconds).toBe(0)
+  })
+
+  it('rejects invalid minimum session duration', () => {
+    expect(() =>
+      importConfiguration(
+        JSON.stringify({
+          minimumSessionSeconds: -1,
+          activities: [],
+        }),
+      ),
+    ).toThrow('Invalid minimum session duration')
   })
 })

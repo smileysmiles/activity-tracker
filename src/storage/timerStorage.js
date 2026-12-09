@@ -71,8 +71,7 @@ export async function saveActivities(activities) {
       reject(transaction.error)
     }
 
-    transaction.objectStore(STORE_NAME)
-      .put(activities, 'activities')
+    transaction.objectStore(STORE_NAME).put(activities, 'activities')
   })
 }
 
@@ -81,10 +80,49 @@ export async function loadActivities() {
 
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, 'readonly')
-    const request = transaction.objectStore(STORE_NAME)
-      .get('activities')
+    const request = transaction.objectStore(STORE_NAME).get('activities')
 
     request.onsuccess = () => resolve(request.result ?? null)
+    request.onerror = () => reject(request.error)
+
+    transaction.oncomplete = () => db.close()
+    transaction.onabort = () => db.close()
+  })
+}
+
+export async function saveConfiguration(configuration) {
+  const db = await openDatabase()
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction('timer', 'readwrite')
+    const store = transaction.objectStore('timer')
+
+    store.put(configuration, 'configuration')
+
+    transaction.oncomplete = () => {
+      db.close()
+      resolve()
+    }
+
+    transaction.onabort = () => {
+      db.close()
+      reject(transaction.error)
+    }
+  })
+}
+
+export async function loadConfiguration() {
+  const db = await openDatabase()
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction('timer', 'readonly')
+    const store = transaction.objectStore('timer')
+    const request = store.get('configuration')
+
+    request.onsuccess = () => {
+      resolve(request.result ?? null)
+    }
+
     request.onerror = () => reject(request.error)
 
     transaction.oncomplete = () => db.close()
